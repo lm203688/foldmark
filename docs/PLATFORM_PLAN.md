@@ -111,7 +111,18 @@ IPA verification, measured on the runner:
 Repo CI (`foldmark-ci`) went green on the first push: project invariants, main-scene boot smoke,
 1738 rule checks, 81 UI checks, icon + 10 captures.
 
-## 7. Known open items
+## 7. Store pages and frames (2026-12-24)
+
+- GitHub Pages enabled on `lm203688/foldmark` (main, root). Verified 200:
+  `https://lm203688.github.io/foldmark/` (8,667 B), `/privacy.html` (4,820 B),
+  `/support.html` (5,658 B), `/store/iphone-01.png` (577,746 B).
+- `tools/make_store_shots.py` composes eight 1320×2868 frames from the ten captures, in the game's
+  own paper palette (paper ground, ink bezel, vermilion accent, no fake UI). Output in `store/`.
+- Copy on the pages states only shipped behaviour: one-time purchase, iPhone + iOS 16, portrait,
+  offline, Data Not Collected, no accounts, four paper sounds. The support page deliberately carries
+  no Reduce Motion claim — the build has no such toggle.
+
+## 8. Known open items
 
 - Store name `Foldmark` is a working name; check ASC name availability before creating the record.
 - Price stays 2.99 until Lantern Depths' first-week ASC data lands (G5-1 gate).
