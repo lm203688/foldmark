@@ -1,7 +1,8 @@
 # Foldmark — iOS platform plan (stage 0: export preset + pipeline)
 
-Status: export preset verified by a real iOS project-only export on Linux Godot 4.8.stable.
-Nothing has been uploaded, nothing has been created in App Store Connect yet.
+Status: export preset verified on Linux, and the whole archive lane has already produced a
+**signed App Store IPA** end to end on the `xcode-27` runner. Nothing has been uploaded and no ASC
+app record exists yet, so build 1 stops at the IPA and waits for the web-only record step.
 
 ## 1. Identity
 
@@ -81,7 +82,36 @@ the archive step runs on the macOS `xcode-27` runner.
 Order of operations once the record exists: metadata → price → availability → privacy →
 screenshots → archive+upload build 1 → attach build → submit.
 
-## 6. Known open items
+## 6. Dry run result (2026-12-24, followdeck-ios run 51448370962)
+
+`foldmark-ios-archive.yml` dispatched with `upload=false, build=1`. Every step green:
+
+| Step | Result |
+|---|---|
+| Select newest Xcode | `Xcode 27.3` (`/Applications/Xcode_27.3_Release_Candidate.app`), SDK major ≥ 27 guard passed |
+| Install Godot 4.8 + templates | ok, `ios.zip` present |
+| Export iOS Xcode project | ok |
+| Prepare signing material | p12 imported into temp keychain, distribution identity found |
+| Register bundle id + profile | bundle resource `3VFP5P9P8R` for `com.lixing.foldmark`, `IOS_APP_STORE` profile `7a695553-8245-438f-9502-35af5c6119ff` |
+| Archive (Release, manual signing) | ok |
+| Export IPA (`method=app-store-connect`) | ok |
+| Verify IPA | see below |
+| Upload to App Store Connect | **skipped on purpose** (`upload=false`, no ASC record yet) |
+| Keep signed IPA artifact | ok, 14 days |
+
+IPA verification, measured on the runner:
+
+- `CFBundleIdentifier = com.lixing.foldmark`, `CFBundleShortVersionString = 1.0`,
+  `CFBundleVersion = 1`, `MinimumOSVersion = 16.0`
+- `UIApplicationSceneManifest` present, `UIApplicationSupportsMultipleScenes = false`
+  (the iOS 27 launch-crash class of bug is ruled out)
+- `Authority=Apple Distribution: Xing Li (98KA35Y747)`, `TeamIdentifier=98KA35Y747`
+- `Payload/ios.app/ios`: Mach-O 64-bit arm64, `Payload/ios.app` is 53 MB
+
+Repo CI (`foldmark-ci`) went green on the first push: project invariants, main-scene boot smoke,
+1738 rule checks, 81 UI checks, icon + 10 captures.
+
+## 7. Known open items
 
 - Store name `Foldmark` is a working name; check ASC name availability before creating the record.
 - Price stays 2.99 until Lantern Depths' first-week ASC data lands (G5-1 gate).
