@@ -1,0 +1,17 @@
+# Godot caches and build output
+.godot/
+build/
+*.translation
+export_credentials.cfg
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.swp
+
+# never commit signing or API material
+*.p8
+*.p12
+*.mobileprovision
+*.cer
+.env

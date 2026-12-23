@@ -1,0 +1,70 @@
+name: foldmark-ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install helpers
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb wget unzip python3-pip
+          python3 -m pip install --quiet pillow numpy
+
+      - name: Download Godot 4.8 (Linux)
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip
+          unzip -q Godot_v4.8-stable_linux.x86_64.zip
+          chmod +x Godot_v4.8-stable_linux.x86_64
+
+      - name: Import assets
+        run: ./Godot_v4.8-stable_linux.x86_64 --headless --path . --import
+
+      - name: Verify project config and main-scene boot
+        run: |
+          grep -q 'run/main_scene="res://scenes/Foldmark.tscn"' project.godot
+          grep -q 'config/icon="res://assets/icon.png"' project.godot
+          grep -q 'import_etc2_astc=true' project.godot
+          grep -q 'window/handheld/orientation=1' project.godot
+          test -f export_presets.cfg
+          grep -q 'com.lixing.foldmark' export_presets.cfg
+          grep -q 'targeted_device_family=0' export_presets.cfg
+          grep -q 'application/export_project_only=true' export_presets.cfg
+          timeout 25 ./Godot_v4.8-stable_linux.x86_64 --headless --path . --quit-after 3 || test $? -eq 124
+
+      - name: Rules, campaign and daily tests
+        run: |
+          timeout 300 ./Godot_v4.8-stable_linux.x86_64 --headless --path . --script tests/test_rules.gd
+
+      - name: UI smoke (menu, chapters, letters, folds, hint, undo, daily, settings)
+        run: |
+          xvfb-run -a -s "-screen 0 720x1280x24" \
+            timeout 260 ./Godot_v4.8-stable_linux.x86_64 --path . --resolution 360x640 \
+            --audio-driver Dummy --script tests/smoke_ui.gd
+
+      - name: Render app icon and captures
+        run: |
+          python3 tools/make_icon.py
+          test -f assets/icon.png
+          mkdir -p shots
+          xvfb-run -a -s "-screen 0 720x1280x24" \
+            timeout 280 ./Godot_v4.8-stable_linux.x86_64 --path . --resolution 360x640 \
+            --audio-driver Dummy --script tools/capture_shots.gd
+          test "$(ls shots/*.png | wc -l)" -eq 10 || { echo "shots wrong count"; exit 1; }
+
+      - name: Upload captures and icon
+        uses: actions/upload-artifact@v4
+        with:
+          name: foldmark-shots
+          path: |
+            shots/*.png
+            assets/icon.png
+          if-no-files-found: error
